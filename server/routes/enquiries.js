@@ -33,12 +33,14 @@ const allowedTravellers = new Set(['1', '2', '3', '4', '5', '6+'])
 
 // Treat dates as India-local calendar dates, avoiding accidental UTC cutoff.
 function todayInIndia() {
-  return new Intl.DateTimeFormat('en-CA', {
+  const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Kolkata',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(new Date())
+  }).formatToParts(new Date())
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${values.year}-${values.month}-${values.day}`
 }
 
 function validFutureOrTodayDate(value) {
