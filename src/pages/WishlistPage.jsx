@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -5,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, Heart, Trash2 } from 'lucide-react'
 import { destinations } from '../data/destinations'
 import './WishlistPage.css'
 
-const API = 'https://veyra-travel.onrender.com/api/users/wishlist'
+const API = apiUrl('/api/users/wishlist')
 
 export default function WishlistPage() {
   const navigate = useNavigate()
