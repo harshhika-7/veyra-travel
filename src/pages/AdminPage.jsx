@@ -1,3 +1,4 @@
+import { apiUrl } from '../lib/api'
 
 import { useEffect, useState } from 'react'
 import {
@@ -13,7 +14,7 @@ import {
 } from 'lucide-react'
 import './AdminPage.css'
 
-const API = 'https://veyra-travel.onrender.com/api/admin'
+const API = apiUrl('/api/admin')
 const TOKEN_KEY = 'veyra_admin_token'
 
 export default function AdminPage() {
