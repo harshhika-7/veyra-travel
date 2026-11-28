@@ -12,6 +12,15 @@ const PORT = process.env.PORT || 5000
 
 app.disable('x-powered-by')
 
+// On Render, the app sits behind a reverse proxy. Trust only a configured
+// number of proxy hops instead of blindly trusting arbitrary forwarded IPs.
+// Verify TRUST_PROXY_HOPS using two separate client networks before launch.
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS ?? (process.env.RENDER ? 1 : 0))
+if (!Number.isInteger(proxyHops) || proxyHops < 0 || proxyHops > 5) {
+  throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 5')
+}
+if (proxyHops > 0) app.set('trust proxy', proxyHops)
+
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
 }))
@@ -62,4 +71,8 @@ async function startServer() {
   }
 }
 
-startServer()
+if (require.main === module) {
+  startServer()
+}
+
+module.exports = { app, startServer }
