@@ -30,47 +30,81 @@ export default function AdminPage() {
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [updatingId, setUpdatingId] = useState(null)
+  const [page, setPage] = useState(1)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [counts, setCounts] = useState({ all: 0, new: 0, contacted: 0, closed: 0 })
+  const [pagination, setPagination] = useState({
+    page: 1, limit: 20, total: 0, totalPages: 1,
+    hasPrevious: false, hasNext: false,
+  })
 
   function logout() {
     sessionStorage.removeItem(TOKEN_KEY)
     setToken('')
     setEnquiries([])
     setPassword('')
+    setCounts({ all: 0, new: 0, contacted: 0, closed: 0 })
+    setPagination({
+      page: 1, limit: 20, total: 0, totalPages: 1,
+      hasPrevious: false, hasNext: false,
+    })
   }
 
-  async function loadEnquiries(currentToken = token) {
+  async function loadEnquiries(
+    currentToken = token,
+    currentPage = page,
+    currentFilter = filter,
+    currentSearch = debouncedSearch,
+    signal
+  ) {
     setLoading(true)
     setError('')
-
     try {
-      const response = await fetch(`${API}/enquiries`, {
-        headers: {
-          Authorization: `Bearer ${currentToken}`,
-        },
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: '20',
+        status: currentFilter,
+        search: currentSearch.trim(),
       })
-
+      const response = await fetch(`${API}/enquiries?${params}`, {
+        headers: { Authorization: `Bearer ${currentToken}` },
+        signal,
+      })
       if (response.status === 401 || response.status === 403) {
+        if (signal?.aborted) return
         logout()
         throw new Error('Your session expired. Please log in again.')
       }
-
       const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Failed to load enquiries.')
+      if (!response.ok) throw new Error(data.message || 'Failed to load enquiries.')
+      if (signal?.aborted) return
+      if (currentPage > data.pagination.totalPages) {
+        setPage(data.pagination.totalPages)
+        return
       }
-
       setEnquiries(data.enquiries || [])
+      setCounts(data.counts)
+      setPagination(data.pagination)
     } catch (err) {
-      setError(err.message)
+      if (err.name !== 'AbortError' && !signal?.aborted) {
+        setError(err.message || 'Unable to load enquiries.')
+      }
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 
   useEffect(() => {
-    if (token) loadEnquiries(token)
-  }, [token])
+    const timeout = setTimeout(() => setDebouncedSearch(search), 350)
+    return () => clearTimeout(timeout)
+  }, [search])
+
+  useEffect(() => {
+    if (!token) return undefined
+    const controller = new AbortController()
+    loadEnquiries(token, page, filter, debouncedSearch, controller.signal)
+    return () => controller.abort()
+  }, [token, page, filter, debouncedSearch])
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -128,39 +162,12 @@ export default function AdminPage() {
         throw new Error(data.message || 'Update failed.')
       }
 
-      setEnquiries((previous) =>
-        previous.map((item) =>
-          item._id === id ? { ...item, status } : item
-        )
-      )
+      await loadEnquiries(token, page, filter, debouncedSearch)
     } catch (err) {
       setError(err.message)
     } finally {
       setUpdatingId(null)
     }
-  }
-
-  const filtered = enquiries.filter((item) => {
-    const matchesStatus =
-      filter === 'all' || (item.status || 'new') === filter
-
-    const term = search.toLowerCase().trim()
-    const matchesSearch = [
-      item.name,
-      item.email,
-      item.destination,
-    ].some((value) =>
-      String(value || '').toLowerCase().includes(term)
-    )
-
-    return matchesStatus && matchesSearch
-  })
-
-  const counts = {
-    all: enquiries.length,
-    new: enquiries.filter((e) => (e.status || 'new') === 'new').length,
-    contacted: enquiries.filter((e) => e.status === 'contacted').length,
-    closed: enquiries.filter((e) => e.status === 'closed').length,
   }
 
   if (!token) {
@@ -244,7 +251,7 @@ export default function AdminPage() {
 
           <button
             className="veyra-refresh"
-            onClick={() => loadEnquiries()}
+            onClick={() => loadEnquiries(token, page, filter, debouncedSearch)}
             disabled={loading}
           >
             <RefreshCw size={17} />
@@ -262,7 +269,7 @@ export default function AdminPage() {
             <button
               key={key}
               className={`veyra-stat ${filter === key ? 'selected' : ''}`}
-              onClick={() => setFilter(key)}
+              onClick={() => { setPage(1); setFilter(key) }}
             >
               <span>{label}</span>
               <strong>{counts[key]}</strong>
@@ -274,7 +281,7 @@ export default function AdminPage() {
           <div className="veyra-enquiry-heading">
             <div>
               <h2>All requests</h2>
-              <p>{filtered.length} enquiries displayed</p>
+              <p>{pagination.total} matching enquiries · {enquiries.length} shown on this page</p>
             </div>
 
             <div className="veyra-admin-search">
@@ -283,7 +290,7 @@ export default function AdminPage() {
                 type="search"
                 placeholder="Search name, email, destination"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setPage(1); setSearch(e.target.value) }}
               />
             </div>
           </div>
@@ -294,13 +301,13 @@ export default function AdminPage() {
 
           {loading ? (
             <div className="veyra-admin-empty">Loading enquiries...</div>
-          ) : filtered.length === 0 ? (
+          ) : enquiries.length === 0 ? (
             <div className="veyra-admin-empty">
               No enquiries found.
             </div>
           ) : (
             <div className="veyra-enquiry-list">
-              {filtered.map((item) => (
+              {enquiries.map((item) => (
                 <article className="veyra-enquiry-card" key={item._id}>
                   <div className="veyra-enquiry-card-top">
                     <div>
@@ -353,6 +360,26 @@ export default function AdminPage() {
             </div>
           )}
         </section>
+        <nav className="veyra-admin-pagination" aria-label="Enquiry pages">
+          <span>
+            {pagination.total === 0
+              ? '0 enquiries'
+              : `Showing ${(pagination.page - 1) * pagination.limit + 1}–${Math.min(pagination.page * pagination.limit, pagination.total)} of ${pagination.total}`}
+          </span>
+          <div className="veyra-admin-page-buttons">
+            <button
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={loading || !pagination.hasPrevious}
+            >Previous</button>
+            <span>Page {pagination.page} of {pagination.totalPages}</span>
+            <button
+              type="button"
+              onClick={() => setPage((current) => current + 1)}
+              disabled={loading || !pagination.hasNext}
+            >Next</button>
+          </div>
+        </nav>
       </main>
     </div>
   )
