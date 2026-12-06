@@ -115,27 +115,11 @@ router.get('/enquiries', async (req, res) => {
     const searchTerm = search.trim()
     if (searchTerm) {
       // Escape user input so searches are treated as literal text, not regex.
-      const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\// GET /api/admin/enquiries
-router.get('/enquiries', async (req, res) => {
-  try {
-    const enquiries = await Enquiry.find()
-      .sort({ createdAt: -1 })
-      .limit(100)
-      .lean()
-
-    return res.json({
-      success: true,
-      enquiries,
-    })
-  } catch (error) {
-    console.error('Failed to load enquiries:', error.message)
-
-    return res.status(500).json({
-      success: false,
-      message: 'Unable to load enquiries.',
-    })
-  }
-})')
+      const escaped = [...searchTerm].map((char) =>
+        '^$.*+?()[]{}|'.includes(char) || char.charCodeAt(0) === 92
+          ? String.fromCharCode(92) + char
+          : char
+      ).join('')
       const expression = { $regex: escaped, $options: 'i' }
       conditions.push({
         $or: [{ name: expression }, { email: expression }, { destination: expression }],
