@@ -1,10 +1,11 @@
+import { apiUrl } from '../lib/api'
 
 import { useEffect, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import './WishlistButton.css'
 
-const API = 'https://veyra-travel.onrender.com/api/users/wishlist'
+const API = apiUrl('/api/users/wishlist')
 
 export default function WishlistButton({ slug }) {
   const navigate = useNavigate()

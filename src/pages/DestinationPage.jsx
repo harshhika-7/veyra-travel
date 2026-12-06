@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../lib/api'
 import WishlistButton from '../components/WishlistButton'
 import { useParams } from 'react-router-dom'
 import { destinations } from '../data/destinations'
@@ -5,7 +6,7 @@ import { ArrowLeft, ArrowUpRight, MapPin, Clock3 } from 'lucide-react'
 import { useState } from 'react'
 import './DestinationPage.css'
 
-const API_URL = 'https://veyra-travel.onrender.com'
+const API_URL = API_BASE_URL
 
 function DestinationPage() {
   const { slug } = useParams()

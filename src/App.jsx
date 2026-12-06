@@ -17,82 +17,10 @@ import {
   Globe2,
 } from 'lucide-react'
 import { gsap } from 'gsap'
+import { destinations } from './data/destinations'
 import './App.css'
 
 const BRAND = 'veyra'
-
-const destinations = [
-  {
-    name: 'Nandi Hills',
-    slug: 'nandi-hills',
-    location: 'Karnataka, India',
-    title: 'Above the clouds. Beyond the ordinary.',
-    description:
-      'Chase the sunrise, wander through the clouds, and rediscover the beauty of a little escape.',
-    price: '₹999',
-    image: '/images/destinations/nandi-hills.jpg',
-  },
-  {
-    name: 'Chikkamagaluru',
-    slug: 'chikkamagaluru',
-    location: 'Karnataka, India',
-    title: 'Find yourself in the quiet of the hills.',
-    description:
-      'Coffee-scented mornings, winding mountain roads, and endless shades of green.',
-    price: '₹5,999',
-    image: '/images/destinations/chikkamagaluru.jpg',
-  },
-  {
-    name: 'Coorg',
-    slug: 'coorg',
-    location: 'Karnataka, India',
-    title: 'Where the mist meets the mountains.',
-    description:
-      'Escape into mist-covered hills, winding trails, and the timeless beauty of Coorg.',
-    price: '₹5,499',
-    image: '/images/destinations/coorg.jpg',
-  },
-  {
-    name: 'Ooty',
-    slug: 'ooty',
-    location: 'Tamil Nadu, India',
-    title: 'A little closer to the clouds.',
-    description:
-      'Rolling tea gardens, cool mountain air, and slow days in the Nilgiris.',
-    price: '₹5,499',
-    image: '/images/destinations/ooty.jpg',
-  },
-  {
-    name: 'Goa',
-    slug: 'goa',
-    location: 'Goa, India',
-    title: 'Follow the sun. Feel the freedom.',
-    description:
-      'Golden coastlines, vibrant streets, and days that stretch into unforgettable nights.',
-    price: '₹6,499',
-    image: '/images/destinations/goa.jpg',
-  },
-  {
-    name: 'Kerala',
-    slug: 'kerala',
-    location: 'Kerala, India',
-    title: 'Somewhere between calm and wonder.',
-    description:
-      'Drift through peaceful backwaters and discover the slower side of paradise.',
-    price: '₹5,499',
-    image: '/images/destinations/kerala.jpg',
-  },
-  {
-    name: 'Lakshadweep',
-    slug: 'lakshadweep',
-    location: 'Lakshadweep, India',
-    title: 'Where the ocean feels like a dream.',
-    description:
-      'Turquoise lagoons, untouched islands, and an escape unlike anywhere else.',
-    price: '₹18,999',
-    image: '/images/destinations/lakshadweep.jpg',
-  },
-]
 
 const internationalDestinations = [
   {
@@ -179,11 +107,11 @@ function App() {
   }, [activeIndex])
 
   useEffect(() => {
-    destinations.forEach((destination) => {
-      const img = new Image()
-      img.src = destination.image
-    })
-  }, [])
+    // Warm only the next hero image; preloading all seven wastes bandwidth.
+    const nextIndex = (activeIndex + 1) % destinations.length
+    const img = new Image()
+    img.src = destinations[nextIndex].image
+  }, [activeIndex])
 
   function changeDestination(index) {
     if (index === activeIndex) return
@@ -264,10 +192,10 @@ function App() {
               CURATED JOURNEYS · UNFORGETTABLE PLACES
             </div>
 
-            <h1>{active.title}</h1>
+            <h1>{active.heroTitle}</h1>
 
             <p className="hero-description">
-              {active.description}
+              {active.heroDescription}
             </p>
 
             <div className="hero-location">
@@ -287,7 +215,7 @@ function App() {
 
               <div className="hero-price">
                 <span>STARTING FROM</span>
-                <strong>{active.price}</strong>
+                <strong>₹{active.price.toLocaleString('en-IN')}</strong>
               </div>
             </div>
           </div>
@@ -444,7 +372,7 @@ function App() {
                     <p>{place.location}</p>
                   </div>
 
-                  <span>From {place.price}</span>
+                  <span>From ₹{place.price.toLocaleString('en-IN')}</span>
                 </div>
               </button>
             ))}
