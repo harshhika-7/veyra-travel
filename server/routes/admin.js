@@ -80,7 +80,42 @@ router.post('/login', loginLimiter, async (req, res) => {
 // All routes below require admin authentication.
 router.use(requireAdmin)
 
-// GET /api/admin/enquiries
+// GET /api/admin/enquiries?page=1&limit=20&status=all&search=
+router.get('/enquiries', async (req, res) => {
+  try {
+    const { page: rawPage = '1', limit: rawLimit = '20', status = 'all', search = '' } = req.query
+
+    // Strict bounds prevent expensive unbounded queries and pathological skip values.
+    const validPage = typeof rawPage === 'string' && /^[1-9][0-9]{0,5}$/.test(rawPage)
+    const validLimit = typeof rawLimit === 'string' && /^[1-9][0-9]?$/.test(rawLimit)
+    const page = Number(rawPage)
+    const limit = Number(rawLimit)
+
+    if (
+      !validPage ||
+      !validLimit ||
+      limit > 50 ||
+      !['all', 'new', 'contacted', 'closed'].includes(status) ||
+      typeof search !== 'string' ||
+      search.trim().length > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid page, limit, status, or search parameters.',
+      })
+    }
+
+    const conditions = []
+    if (status === 'new') {
+      conditions.push({ $or: [{ status: 'new' }, { status: { $exists: false } }] })
+    } else if (status !== 'all') {
+      conditions.push({ status })
+    }
+
+    const searchTerm = search.trim()
+    if (searchTerm) {
+      // Escape user input so searches are treated as literal text, not regex.
+      const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\// GET /api/admin/enquiries
 router.get('/enquiries', async (req, res) => {
   try {
     const enquiries = await Enquiry.find()
@@ -91,6 +126,51 @@ router.get('/enquiries', async (req, res) => {
     return res.json({
       success: true,
       enquiries,
+    })
+  } catch (error) {
+    console.error('Failed to load enquiries:', error.message)
+
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to load enquiries.',
+    })
+  }
+})')
+      const expression = { $regex: escaped, $options: 'i' }
+      conditions.push({
+        $or: [{ name: expression }, { email: expression }, { destination: expression }],
+      })
+    }
+
+    const query = conditions.length === 0 ? {} : { $and: conditions }
+    const newStatus = { $or: [{ status: 'new' }, { status: { $exists: false } }] }
+
+    const [enquiries, total, all, newCount, contacted, closed] = await Promise.all([
+      Enquiry.find(query)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Enquiry.countDocuments(query),
+      Enquiry.countDocuments({}),
+      Enquiry.countDocuments(newStatus),
+      Enquiry.countDocuments({ status: 'contacted' }),
+      Enquiry.countDocuments({ status: 'closed' }),
+    ])
+
+    const totalPages = Math.max(1, Math.ceil(total / limit))
+    return res.json({
+      success: true,
+      enquiries,
+      counts: { all, new: newCount, contacted, closed },
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasPrevious: page > 1,
+        hasNext: page < totalPages,
+      },
     })
   } catch (error) {
     console.error('Failed to load enquiries:', error.message)
