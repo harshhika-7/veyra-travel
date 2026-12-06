@@ -1,0 +1,23 @@
+name: VEYRA admin backend tests
+
+on:
+  push:
+    branches:
+      - main
+      - 'fix/**'
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # No server/package-lock.json is committed yet.
+      - run: npm install --no-audit --no-fund
+      - run: npm test

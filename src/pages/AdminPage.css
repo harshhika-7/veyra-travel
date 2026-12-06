@@ -384,3 +384,36 @@
   .veyra-admin-search input { width: 100%; }
   .veyra-login-panel { padding: 35px 25px; }
 }
+
+.veyra-admin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 20px;
+  color: #64796c;
+  font-size: 13px;
+}
+.veyra-admin-page-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.veyra-admin-page-buttons button {
+  border: 1px solid #dce3dc;
+  background: #fff;
+  color: #24483a;
+  border-radius: 5px;
+  padding: 10px 15px;
+  cursor: pointer;
+}
+.veyra-admin-page-buttons button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.veyra-admin-page-buttons button:focus-visible {
+  outline: 2px solid #a9925e;
+  outline-offset: 2px;
+}
